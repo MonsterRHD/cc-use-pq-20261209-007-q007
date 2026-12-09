@@ -20,6 +20,9 @@ main { max-width: 1120px; margin: 0 auto; min-height: 70vh; padding: 24px clamp(
 footer { text-align: center; color: #695d63; padding: 18px; font-size: 14px; }
 a { color: #704365; text-underline-offset: 3px; }
 .heading { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; }
+.heading-links { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; }
+.heading-links a { color:#704365; }
+.heading-links button { margin:0; }
 h2 { margin: 3px 0 18px; font-size: 24px; }
 h3 { font-size: 18px; margin: 0 0 10px; }
 .panel { padding: 18px; margin: 0 0 16px; background:#fffdfa; border: 1px solid #e5dce1; border-radius: 6px; }
@@ -37,6 +40,10 @@ dd { margin:0; overflow-wrap:anywhere; }
 .tag { display:inline-block; padding:1px 8px; border-radius:4px; color:#674353; background:#f6e6ed; font-size:13px; }
 .completed,.quarantined { color:#405948; background:#e7eee5; }
 .rejected,.cancelled { background:#f4e5da; color:#79482d; }
+.active,.waiting { color:#7a5418; background:#f7ecd2; }
+.bound,.accepted,.verified { color:#405948; background:#e7eee5; }
+.revoked,.superseded,.mismatch { background:#f4e5da; color:#79482d; }
+.hint { color:#695765; font-size:14px; }
 label { display:block; margin:8px 0; max-width:440px; }
 label span { font-size:14px; color:#584a53; display:block; margin-bottom:3px; }
 input,select,textarea { font:inherit; color:inherit; background:white; width:100%; border:1px solid #bbadb5; border-radius:4px; padding:8px; }

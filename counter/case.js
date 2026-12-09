@@ -38,6 +38,10 @@ function currentClaim(context, claim) {
     ['原件位',claim.unit],['柜台状态',state(claim.status)],['售后原因',claim.reasonText],
     ['方式',state(claim.remedy)],['单件实付',money(claim.paid)],
   ];
+  if (claim.delegation) {
+    values.push(['赠礼代办',open(context,'gift',claim.delegation,claim.delegation)]);
+    if (claim.delegate) values.push(['代办当事人', claim.delegate.giver + '（赠礼人）→ ' + claim.delegate.recipient + '（受赠人）']);
+  }
   if (claim.hold) values.push(['替换规格',claim.hold.shelf.title],['仓内可用',claim.hold.shelf.available],
     ['换货预留',claim.hold.active ? '已保留至 ' + claim.hold.until : '当前未保留']);
   if (claim.custodyItem) values.push(['保管签',claim.custodyItem.tag],['实物',state(claim.custodyItem.state)]);
@@ -50,7 +54,8 @@ export async function render(context) {
   const claim = await get(base);
   if (!context.live()) return;
   const valid = ['review','received'].includes(claim.status);
-  context.root.replaceChildren(n('div',{ class:'heading' },n('h2',{},'售后 ' + claim.id),open(context,'queue','','返回柜台')),
+  context.root.replaceChildren(...[
+    n('div',{ class:'heading' },n('h2',{},'售后 ' + claim.id),open(context,'queue','','返回柜台')),
     currentClaim(context,claim),
     claim.status === 'review' ? receiptForm(context,claim,base) : null,
     claim.status === 'received' ? settleForm(context,claim,base) : null,
@@ -58,5 +63,5 @@ export async function render(context) {
     panel('办理过程',table(['步骤','岗位','说明','时间'],claim.events.map(event => [
       names[event.type],event.actor,event.note,event.at,
     ]))),
-  );
+  ].filter(Boolean));
 }

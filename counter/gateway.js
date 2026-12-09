@@ -47,6 +47,12 @@ async function queue(context) {
     ].map(([title,number]) => n('article',{},n('span',{},title),n('strong',{},number)))),
     panel('最近小票',lookup,table(['小票','门店','购买日','实付'],recent)),
     panel('售后单',field('状态筛选',filter),table(['单号','小票','商品','方式','状态','预留'],rows)),
+    panel('赠礼代办 · 单件授权',table(['代办号','小票','件位','商品','受赠人','状态','售后'],
+      (data.delegations ?? []).map(item => [
+        open(context,'gift',item.id,item.id), open(context,'sale',item.sale,item.sale),
+        item.unit, item.title, item.recipient, state(item.status),
+        item.claim ? open(context,'case',item.claim.id,item.claim.id) : '—',
+      ]), '暂无赠礼代办；可在小票页为单件生成')),
   );
 }
 

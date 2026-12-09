@@ -45,6 +45,7 @@ async function business(req, url, clerk, res) {
         }
         return bundle;
       }
+      if (area === 'delegation') return clerk.delegations();
     }
     if (path.length === 2) {
       if (area === 'sale') return clerk.sale(id);
@@ -52,6 +53,10 @@ async function business(req, url, clerk, res) {
       if (area === 'stock') return clerk.shelf(id);
       if (area === 'journal') return clerk.journal(id);
       if (area === 'payments') return clerk.lookupPayment(id);
+      if (area === 'delegation') {
+        return url.searchParams.get('audience') === 'recipient' ? clerk.delegate(id) : clerk.delegation(id);
+      }
+      if (area === 'delegate') return clerk.delegate(id);
     }
   } else if (req.method === 'POST') {
     const body = await fields(req);
@@ -59,12 +64,16 @@ async function business(req, url, clerk, res) {
       if (area === 'sale') return clerk.saleEntry(body);
       if (area === 'case') return clerk.claimEntry(body);
       if (area === 'stock') return clerk.count(body);
+      if (area === 'delegation') return clerk.delegationEntry(body);
     }
     if (path.length === 2 && area === 'custody') return clerk.custody(id, body);
     if (path.length === 3 && area === 'case') {
       if (action === 'receive') return clerk.receive(id, body);
       if (action === 'settle') return clerk.complete(id, body);
       if (action === 'cancel') return clerk.cancel(id, body);
+    }
+    if (path.length === 3 && area === 'delegation' && action === 'revoke') {
+      return clerk.revokeDelegation(id, body);
     }
   }
   throw new CounterError('missing-route', '没有该业务入口', 404);
@@ -77,7 +86,8 @@ function shell(manifest, single) {
     '<title>童装换退服务台</title><link rel="stylesheet" href="/static/' + manifest.css + '"></head>' +
     '<body><header><aside>零售售后</aside><h1>童装换退服务台</h1><nav>' +
     '<a href="/" data-open="queue">柜台</a><a href="/?view=stock" data-open="stock">库存与保管</a>' +
-    '<a href="/?view=payments" data-open="payments">结算凭证</a><a href="/?view=closeout" data-open="closeout">对账</a></nav></header>' +
+    '<a href="/?view=payments" data-open="payments">结算凭证</a><a href="/?view=closeout" data-open="closeout">对账</a>' +
+    '<a href="/?view=delegate" data-open="delegate">受赠查询</a></nav></header>' +
     '<main id="counter" aria-busy="true"><p>正在打开柜台</p></main>' +
     '<footer>演示小票、价格及售后规则</footer><script type="module" src="/static/' +
     entry + '"></script></body></html>';

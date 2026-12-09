@@ -4,6 +4,7 @@ import { activeHold, alternatives, shelfOf } from '../ledger/shelf.js';
 import { claimView, statuses } from './cases.js';
 import { custodyReport } from './custody.js';
 import { explainEligibility } from './eligibility.js';
+import { delegationView } from './delegations.js';
 
 export function saleView(data, id, now) {
   const receipt = purchaseOf(data, id);
@@ -11,6 +12,8 @@ export function saleView(data, id, now) {
   return { ...receipt, total: saleTotal(receipt), units, eligibility:explainEligibility(receipt,units,now),
     history: Object.values(data.claims).filter(claim => claim.sale === id)
       .map(claim => claimView(data, claim, now)),
+    delegations: Object.values(data.delegations).filter(item => item.sale === id)
+      .map(item => delegationView(data, item, now)),
     variants: Object.fromEntries([...new Set(units.map(row => row.variant))]
       .map(id => [id, alternatives(data, id, now)])),
   };
@@ -38,6 +41,9 @@ export function summary(data, now, filter = null) {
   rows.sort((a, b) => b.opened.localeCompare(a.opened) || Number(b.id.slice(1)) - Number(a.id.slice(1)));
   return {
     visible: rows, serial: data.serial, counts, waitingStock, refunded,
+    delegations: Object.values(data.delegations)
+      .map(item => delegationView(data, item, now))
+      .sort((a, b) => Number(b.id.slice(1)) - Number(a.id.slice(1))),
     receipts: Object.values(data.sales).sort((a,b) => b.sold.localeCompare(a.sold) || a.id.localeCompare(b.id))
       .map(sale => ({ id: sale.id, store: sale.store, sold: sale.sold, total: saleTotal(sale) })),
   };

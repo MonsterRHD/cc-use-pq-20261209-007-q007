@@ -6,6 +6,10 @@ import { changeCustody } from './custody.js';
 import { saleView, summary, warehouse, checkoutLines } from './activity.js';
 
 import { closeout, shelfJournal } from './reconciliation.js';
+import {
+  delegationView, delegateView, openDelegation, revokeDelegationRecord,
+  prepareDelegationClaim, attachDelegationClaim, delegationOf,
+} from './delegations.js';
 
 export class Counter {
   constructor(ledger) { this.ledger = ledger; }
@@ -45,9 +49,42 @@ export class Counter {
 
   claimEntry(body) {
     authorize(body.actor, 'counter');
-    return this.ledger.commit('open', body, (data, now) => ({
-      claim: claimView(data, openClaim(data, body, now), now),
+    return this.ledger.commit('open', body, (data, now) => {
+      const prepared = prepareDelegationClaim(data, body);
+      const claim = openClaim(data, prepared, now);
+      const delegation = attachDelegationClaim(data, body, claim, now);
+      return { claim: claimView(data, claim, now),
+        delegation: delegation ? delegationView(data, delegation, now) : null };
+    });
+  }
+
+  delegation(id) {
+    return this.ledger.read((data, now) => delegationView(data, delegationOf(data, id), now));
+  }
+
+  delegations() {
+    return this.ledger.read((data, now) => Object.values(data.delegations)
+      .map(item => delegationView(data, item, now))
+      .sort((a, b) => Number(b.id.slice(1)) - Number(a.id.slice(1))));
+  }
+
+  delegate(id) {
+    return this.ledger.read((data, now) => delegateView(data, id, now));
+  }
+
+  delegationEntry(body) {
+    code(body.actor, '办理角色');
+    return this.ledger.commit('delegation', body, (data, now) => ({
+      delegation: delegationView(data, openDelegation(data, body, now), now),
     }));
+  }
+
+  revokeDelegation(id, body) {
+    return this.ledger.commit('delegation-revoke/' + id, body, (data, now) => {
+      const delegation = delegationOf(data, id);
+      revokeDelegationRecord(data, delegation, body, now);
+      return { delegation: delegationView(data, delegation, now) };
+    });
   }
 
   receive(id, body) {

@@ -3,6 +3,7 @@ export const names = {
   exchange:'换货', refund:'退款', verified:'实物一致', mismatch:'实物不符',
   'at-counter':'柜台保管', quarantined:'已隔离', returned:'已返还',
   opened:'申请成立', settled:'完成结算',
+  active:'代办有效', bound:'已凭代办受理', revoked:'已撤回', superseded:'本人已直接受理',
 };
 
 export function n(tag, attributes = {}, ...children) {

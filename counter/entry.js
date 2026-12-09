@@ -7,4 +7,6 @@ mount({
   payments: () => import('./payments.js'),
   closeout: () => import('./closeout.js'),
   journal: () => import('./journal.js'),
+  gift: () => import('./gift.js'),
+  delegate: () => import('./delegate.js'),
 });

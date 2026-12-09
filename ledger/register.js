@@ -7,7 +7,7 @@ import { activeHold } from './shelf.js';
 
 export function empty() {
   return { schema: 1, serial: 0, next: 1, variants: {}, sales: {}, claims: {},
-    custody: {}, counts: [], receipts: {} };
+    custody: {}, counts: [], receipts: {}, delegations: {}, delegationSeq: 1 };
 }
 
 function canonical(value) {
@@ -21,7 +21,8 @@ export function validate(data, now) {
   const check = (valid, label) => requireFact(valid, 'ledger', '档案不一致 · ' + label, 500);
   check(data?.schema === 1 && Number.isSafeInteger(data.serial) && data.serial >= 0, '档案版本');
   check(Number.isSafeInteger(data.next) && data.next > 0, '售后流水');
-  check(data.variants && data.sales && data.claims && data.custody && data.receipts && Array.isArray(data.counts), '栏目');
+  check(data.variants && data.sales && data.claims && data.custody && data.receipts && Array.isArray(data.counts)
+    && data.delegations && Number.isSafeInteger(data.delegationSeq) && data.delegationSeq > 0, '栏目');
   const units = new Map(Object.values(data.sales).map(sale => [sale.id, saleUnits(sale)]));
   const used = new Set();
   const settlements = new Set();
@@ -56,6 +57,37 @@ export function validate(data, now) {
     if (claim.remedy === 'exchange') {
       check(data.variants[claim.replacement] && Number.isFinite(Date.parse(claim.until)), '换货预留 ' + key);
       if (activeHold(claim, now)) holds.set(claim.replacement, (holds.get(claim.replacement) ?? 0) + 1);
+    }
+  }
+  const delegationStatuses = ['active','bound','revoked','superseded'];
+  const activeDelegationUnits = new Set();
+  for (const [key, d] of Object.entries(data.delegations)) {
+    check(d && key === d.id && /^D[1-9]\d*$/.test(key) && Number(key.slice(1)) < data.delegationSeq,
+      '代办编号 ' + key);
+    const original = units.get(d.sale)?.find(unit => unit.id === d.unit);
+    check(original?.variant === d.variant && original?.paid === d.paid, '代办单件权益 ' + key);
+    check(delegationStatuses.includes(d.status), '代办状态 ' + key);
+    check(Number.isSafeInteger(d.version) && d.version === d.events.length && Array.isArray(d.events),
+      '代办事件 ' + key);
+    check(typeof d.giver === 'string' && d.giver.trim() && typeof d.recipient === 'string' && d.recipient.trim(),
+      '代办当事人 ' + key);
+    const linked = d.claim ? data.claims[d.claim] : null;
+    if (d.status === 'active') {
+      check(d.claim == null, '有效代办尚未受理 ' + key);
+      const unitKey = d.sale + '/' + d.unit;
+      check(!activeDelegationUnits.has(unitKey), '同一件位存在两份有效代办 ' + unitKey);
+      activeDelegationUnits.add(unitKey);
+    }
+    if (d.status === 'bound') {
+      check(linked?.delegation === key, '代办受理归属 ' + key);
+      check(['review','received','completed','rejected','cancelled'].includes(linked.status), '已受理代办状态 ' + key);
+    }
+    if (d.status === 'superseded') {
+      check(linked?.delegation === key && ['review','received','completed'].includes(linked.status),
+        '本人直接受理替代代办 ' + key);
+    }
+    if (d.status === 'revoked' && d.claim) {
+      check(linked?.delegation === key && linked.status === 'cancelled', '撤回代办的关联受理已取消 ' + key);
     }
   }
   for (const [id, variant] of Object.entries(data.variants)) {

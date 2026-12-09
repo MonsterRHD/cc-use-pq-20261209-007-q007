@@ -42,6 +42,18 @@ function form(context, receipt) {
     }], item => context.live() && context.show('case',item.claim.id)),output);
 }
 
+function giftPanel(context, receipt) {
+  const rows = (receipt.delegations ?? []).map(d => [
+    open(context, 'gift', d.id, d.id), d.unit, d.title, d.recipient, state(d.status),
+    d.claim ? open(context, 'case', d.claim.id, d.claim.id) : '—',
+  ]);
+  return panel('赠礼代办 · 单件授权',
+    n('p', {}, '赠礼人可就本票中的一件童装生成可核代办，受赠人凭代办号到店，柜台核验后只受理该件；实物验收前赠礼人可撤回。'),
+    n('p', {}, open(context, 'gift', receipt.id, '管理本票赠礼代办 →')),
+    rows.length ? table(['代办号', '件位', '商品', '受赠人', '状态', '售后'], rows)
+      : n('p', {}, '本票尚未生成赠礼代办'));
+}
+
 export async function render(context) {
   const receipt = await get('/api/sale/' + encodeURIComponent(context.id));
   if (!context.live()) return;
@@ -51,6 +63,7 @@ export async function render(context) {
       table(['单件','商品','该件实付','当前售后'],receipt.units.map(unit => [
         unit.id,unit.title,money(unit.paid),unit.claim ? open(context,'case',unit.claim,unit.claim) : '可办理',
       ]))),
+    giftPanel(context, receipt),
     conditions(receipt),
     form(context,receipt),
     panel('售后历史',table(['单号','单件','办理方式','状态'],receipt.history.map(row => [
